@@ -1,0 +1,36 @@
+{
+  "userId": "admin",
+  "todos": {
+    "2026-07-21": {
+      "todos": [
+        {
+          "id": "6d806d40-6c37-4899-b2ee-55be5f725b3a",
+          "text": "admin2",
+          "done": true,
+          "createdAt": 1784526450034
+        }
+      ]
+    },
+    "2026-07-22": {
+      "todos": [
+        {
+          "id": "a851e1bc-c7ab-4215-b851-99d0bc110268",
+          "text": "0722admin1",
+          "done": true,
+          "createdAt": 1784526472781
+        }
+      ]
+    },
+    "2026-07-24": {
+      "todos": [
+        {
+          "id": "93172cae-52d3-430f-bbb7-1865513d329a",
+          "text": "'0724admin2",
+          "done": true,
+          "createdAt": 1784526489627
+        }
+      ]
+    }
+  },
+  "updatedAt": 1784603277270
+}

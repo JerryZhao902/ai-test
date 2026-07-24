@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>日历清单</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      // Redirect to login if no session
+      var SESSION_KEY = "calendar-checklist:session";
+      var hasSession = false;
+      try {
+        var s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        hasSession = s && s.userId && s.username;
+      } catch (e) {}
+      if (!hasSession) location.replace("./login.html");
+    </script>
+  </head>
+  <body class="theme-night">
+    <div class="theme-backdrop" aria-hidden="true">
+      <canvas id="themeCanvas"></canvas>
+    </div>
+
+    <!-- 欢迎消息 -->
+    <div class="welcome-toast" id="welcomeToast" hidden>
+      <span class="welcome-text" id="welcomeText"></span>
+    </div>
+
+    <!-- 修改密码对话框 -->
+    <dialog class="day-dialog" id="changePwdDialog" aria-labelledby="changePwdTitle">
+      <div class="dialog-frame">
+        <header class="dialog-header">
+          <h2 id="changePwdTitle">修改密码</h2>
+          <button class="icon-button" id="closeChangePwdBtn" type="button" aria-label="关闭" title="关闭">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </header>
+        <form class="todo-form" id="changePwdForm">
+          <input id="oldPwd" type="password" placeholder="旧密码" autocomplete="current-password" maxlength="50" required />
+          <input id="newPwd" type="password" placeholder="新密码" autocomplete="new-password" maxlength="50" required />
+          <button class="primary-button" type="submit">确认修改</button>
+        </form>
+        <p class="auth-error" id="changePwdError"></p>
+      </div>
+    </dialog>
+
+    <div class="theme-settings">
+      <button class="icon-button theme-settings-button" id="themeSettingsBtn" type="button" aria-label="主题设置" title="主题设置">
+        <span class="settings-username" id="settingsUsername"></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" />
+          <path d="M12 2v3" />
+          <path d="M12 19v3" />
+          <path d="m4.93 4.93 2.12 2.12" />
+          <path d="m16.95 16.95 2.12 2.12" />
+          <path d="M2 12h3" />
+          <path d="M19 12h3" />
+          <path d="m4.93 19.07 2.12-2.12" />
+          <path d="m16.95 7.05 2.12-2.12" />
+        </svg>
+      </button>
+      <div class="theme-menu" id="themeMenu" hidden>
+        <button type="button" data-theme-option="night">暗夜星空</button>
+        <button type="button" data-theme-option="ocean">晴空海洋</button>
+        <div class="menu-divider"></div>
+        <button type="button" class="menu-action-btn" id="changePwdMenuBtn">修改密码</button>
+        <button type="button" class="menu-action-btn is-danger" id="logoutMenuBtn">退出登录</button>
+      </div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+      <section class="hero-dashboard" aria-label="时间与标语">
+        <div class="slogan-panel">
+          <div
+            class="slogan-text"
+            id="sloganText"
+            contenteditable="true"
+            spellcheck="false"
+            aria-label="可编辑 slogan"
+            title="点击编辑 slogan"
+          ></div>
+        </div>
+
+        <div class="clock-panel" aria-label="星空太阳系时钟">
+          <canvas class="solar-clock" id="solarClockCanvas" aria-label="动态太阳系时钟"></canvas>
+          <time class="clock-readout" id="clockReadout">00:00:00</time>
+        </div>
+      </section>
+
+      <section class="calendar-section" aria-label="日历清单">
+        <header class="topbar">
+          <div class="title-block">
+            <p class="app-name">日历清单</p>
+            <h1 id="periodTitle">加载中</h1>
+          </div>
+
+          <div class="toolbar" aria-label="日历工具栏">
+            <div class="navigation">
+              <button class="icon-button" id="prevBtn" type="button" aria-label="上一个周期" title="上一个周期">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+              </button>
+              <button class="today-button" id="todayBtn" type="button">今天</button>
+              <button class="icon-button" id="nextBtn" type="button" aria-label="下一个周期" title="下一个周期">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+              </button>
+            </div>
+
+            <div class="segmented" role="tablist" aria-label="查看方式">
+              <button id="monthViewBtn" type="button" role="tab" aria-selected="true" data-view="month">月</button>
+              <button id="weekViewBtn" type="button" role="tab" aria-selected="false" data-view="week">周</button>
+            </div>
+          </div>
+        </header>
+
+        <main class="calendar-panel" aria-label="日历">
+          <div class="weekday-row" id="weekdayRow" aria-hidden="true"></div>
+          <section class="calendar-grid" id="calendarGrid" data-view="month" aria-live="polite"></section>
+        </main>
+      </section>
+
+      <section class="music-section" aria-label="背景音乐进度">
+        <div class="music-progress-panel">
+          <div class="music-meta">
+            <span class="music-track" id="musicTrackName">BGM</span>
+            <time class="music-time" id="musicTime">00:00 / 00:00</time>
+          </div>
+          <div class="music-control-row">
+            <button class="icon-button music-skip-button" id="prevBgmBtn" type="button" aria-label="上一曲" title="上一曲">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m11 18-6-6 6-6" />
+                <path d="m19 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button class="icon-button music-play-button" id="musicPlayToggle" type="button" aria-label="暂停" title="暂停">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M8 5v14" />
+                <path d="M16 5v14" />
+              </svg>
+            </button>
+            <input id="musicProgress" class="music-progress" type="range" min="0" max="1000" value="0" aria-label="BGM播放进度" />
+            <button class="icon-button music-skip-button" id="nextBgmBtn" type="button" aria-label="下一曲" title="下一曲">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m5 18 6-6-6-6" />
+                <path d="m13 18 6-6-6-6" />
+              </svg>
+            </button>
+            <div class="music-volume-wrap">
+              <button class="icon-button music-volume-btn" id="musicVolumeBtn" type="button" aria-label="音量" title="音量">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+              </button>
+              <div class="volume-slider-popup">
+                <input id="volumeSlider" type="range" min="0" max="100" value="55" aria-label="音量" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <dialog class="day-dialog" id="dayDialog" aria-labelledby="dialogTitle">
+      <div class="dialog-frame">
+        <header class="dialog-header">
+          <div>
+            <p class="dialog-date" id="dialogDate"></p>
+            <h2 id="dialogTitle">待办事项</h2>
+          </div>
+          <button class="icon-button" id="closeDialogBtn" type="button" aria-label="关闭" title="关闭">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <form class="todo-form" id="todoForm">
+          <input id="todoInput" type="text" maxlength="80" autocomplete="off" placeholder="添加待办事项" />
+          <button class="primary-button" type="submit">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+            添加
+          </button>
+        </form>
+
+        <div class="todo-status" id="todoStatus"></div>
+        <ul class="todo-list" id="todoList"></ul>
+      </div>
+    </dialog>
+
+    <script src="./auth.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

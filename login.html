@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>登录 - 日历清单</title>
+    <link rel="stylesheet" href="./auth.css" />
+  </head>
+  <body class="auth-page">
+    <div class="auth-card" style="position:relative;">
+      <h2 class="auth-title">登录</h2>
+      <form class="auth-form" id="authForm">
+        <div class="auth-field">
+          <label for="username">用户名</label>
+          <input id="username" type="text" autocomplete="username" maxlength="30" required />
+        </div>
+        <div class="auth-field">
+          <label for="password">密码</label>
+          <input id="password" type="password" autocomplete="current-password" maxlength="50" required />
+        </div>
+        <p class="auth-error" id="error"></p>
+        <button class="auth-submit" type="submit">登 录</button>
+      </form>
+      <p class="auth-switch">
+        <span>还没有账号？</span>
+        <a class="text-link" href="./register.html">立即注册</a>
+      </p>
+    </div>
+
+    <script src="./auth.js"></script>
+    <script>
+      const form = document.getElementById("authForm");
+      const usernameEl = document.getElementById("username");
+      const passwordEl = document.getElementById("password");
+      const errorEl = document.getElementById("error");
+
+      // 显示注册成功消息
+      const params = new URLSearchParams(location.search);
+      if (params.get("registered") === "1") {
+        errorEl.style.color = "#6ff1c8";
+        errorEl.textContent = "注册成功，请登录";
+        usernameEl.focus();
+      } else {
+        usernameEl.focus();
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const username = usernameEl.value.trim();
+        const password = passwordEl.value;
+
+        if (!username || !password) {
+          errorEl.style.color = "#ff7b7b";
+          errorEl.textContent = "请输入用户名和密码";
+          return;
+        }
+
+        try {
+          const res = await authLogin(username, password);
+          if (res.ok) {
+            writeSession(username, username, res.slogan || "");
+            // 确保 localStorage 写入完成后再跳转
+            window.setTimeout(function () {
+              location.href = "./index.html";
+            }, 50);
+          } else {
+            errorEl.style.color = "#ff7b7b";
+            errorEl.textContent = res.error || "登录失败";
+          }
+        } catch (err) {
+          errorEl.style.color = "#ff7b7b";
+          errorEl.textContent = "网络错误，请确认服务已启动";
+        }
+      });
+    </script>
+  </body>
+</html>

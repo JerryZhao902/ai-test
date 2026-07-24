@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>注册 - 日历清单</title>
+    <link rel="stylesheet" href="./auth.css" />
+  </head>
+  <body class="auth-page">
+    <div class="auth-card" style="position:relative;">
+      <h2 class="auth-title">注册</h2>
+      <form class="auth-form" id="regForm">
+        <div class="auth-field">
+          <label for="username">用户名</label>
+          <input id="username" type="text" autocomplete="username" maxlength="30" required />
+        </div>
+        <div class="auth-field">
+          <label for="password">密码</label>
+          <input id="password" type="password" autocomplete="new-password" maxlength="50" required />
+        </div>
+        <div class="auth-field">
+          <label for="confirmPwd">确认密码</label>
+          <input id="confirmPwd" type="password" autocomplete="new-password" maxlength="50" required />
+        </div>
+        <p class="auth-error" id="error"></p>
+        <button class="auth-submit" type="submit">注 册</button>
+      </form>
+      <p class="auth-switch">
+        <span>已有账号？</span>
+        <a class="text-link" href="./login.html">去登录</a>
+      </p>
+    </div>
+
+    <script src="./auth.js"></script>
+    <script>
+      document.getElementById("username").focus();
+
+      const form = document.getElementById("regForm");
+      const usernameEl = document.getElementById("username");
+      const passwordEl = document.getElementById("password");
+      const confirmPwdEl = document.getElementById("confirmPwd");
+      const errorEl = document.getElementById("error");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const username = usernameEl.value.trim();
+        const password = passwordEl.value;
+        const confirmPwd = confirmPwdEl.value;
+
+        if (!username || !password) {
+          errorEl.style.color = "#ff7b7b";
+          errorEl.textContent = "请填写用户名和密码";
+          return;
+        }
+
+        if (password !== confirmPwd) {
+          errorEl.style.color = "#ff7b7b";
+          errorEl.textContent = "两次输入的密码不一致";
+          return;
+        }
+
+        try {
+          const res = await authRegister(username, password);
+          if (res.ok) {
+            location.href = "./login.html?registered=1";
+          } else {
+            errorEl.style.color = "#ff7b7b";
+            errorEl.textContent = res.error || "注册失败";
+          }
+        } catch (err) {
+          errorEl.style.color = "#ff7b7b";
+          errorEl.textContent = "网络错误，请确认服务已启动";
+        }
+      });
+    </script>
+  </body>
+</html>
