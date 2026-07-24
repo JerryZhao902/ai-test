@@ -12,9 +12,10 @@ function readSession() {
   }
 }
 
-function writeSession(userId, username, slogan) {
+function writeSession(userId, username, slogan, sessionToken) {
   var data = { userId: userId, username: username };
   if (slogan) data.slogan = slogan;
+  if (sessionToken) data.sessionToken = sessionToken;
   localStorage.setItem(SESSION_KEY, JSON.stringify(data));
 }
 
@@ -30,22 +31,59 @@ function clearSession() {
   localStorage.removeItem(SESSION_KEY);
 }
 
+/** 获取当前 session_token */
+function getSessionToken() {
+  var session = readSession();
+  return session ? session.sessionToken || "" : "";
+}
+
+// ── 登录失效处理 ────────────────────────────────────────────
+
+var SESSION_EXPIRED_ERROR = "SESSION_EXPIRED";
+
+/**
+ * 统一处理 API 响应中的登录失效。
+ * 返回 true 表示已处理（已失效并跳转），调用方应中断后续逻辑。
+ */
+function handleSessionExpired(res) {
+  if (res && res.error === SESSION_EXPIRED_ERROR) {
+    clearSession();
+    location.href = "./login.html?expired=1";
+    return true;
+  }
+  return false;
+}
+
 // ── 后端 API 封装 ───────────────────────────────────────────
 
 const API_BASE = "/api";
 
 async function apiPost(path, body) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  var headers = { "Content-Type": "application/json" };
+  var token = getSessionToken();
+  if (token) headers["Authorization"] = "Bearer " + token;
+  var res = await fetch(API_BASE + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: headers,
     body: JSON.stringify(body),
   });
-  return res.json();
+  var data = await res.json();
+  if (handleSessionExpired(data)) {
+    throw new Error("SESSION_EXPIRED");
+  }
+  return data;
 }
 
 async function apiGet(path) {
-  const res = await fetch(`${API_BASE}${path}`);
-  return res.json();
+  var headers = {};
+  var token = getSessionToken();
+  if (token) headers["Authorization"] = "Bearer " + token;
+  var res = await fetch(API_BASE + path, { headers: headers });
+  var data = await res.json();
+  if (handleSessionExpired(data)) {
+    throw new Error("SESSION_EXPIRED");
+  }
+  return data;
 }
 
 // ── RSA 客户端加密 ──────────────────────────────────────────

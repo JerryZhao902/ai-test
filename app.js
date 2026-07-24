@@ -374,6 +374,8 @@ function updateUsernameDisplay() {
 }
 
 function logout() {
+  // 通知服务端销毁 session（fire-and-forget）
+  apiPost("/logout", {}).catch(function () {});
   clearSession();
   location.href = "./login.html";
 }
@@ -406,6 +408,7 @@ async function handleChangePwd(event) {
       elements.changePwdError.textContent = res.error || "修改失败";
     }
   } catch (err) {
+    if (err.message === "SESSION_EXPIRED") return;
     elements.changePwdError.textContent = "网络错误，请确认服务已启动";
   }
 }
@@ -440,7 +443,13 @@ function bindAuthEvents() {
 
 async function boot() {
   var range = getViewDateRange();
-  state.store = await loadTodos(range.startAt, range.endAt);
+  try {
+    state.store = await loadTodos(range.startAt, range.endAt);
+  } catch (err) {
+    if (err.message === "SESSION_EXPIRED") return;
+    console.error("[boot] loadTodos 失败:", err);
+    state.store = {};
+  }
 
   // 每个模块独立初始化，一个失败不影响其他
   try { initMusic(); } catch (e) { console.error("[boot] initMusic 失败:", e); }
@@ -1448,14 +1457,22 @@ function normalizeSlogan(value) {
 }
 
 function loadServerSlogan() {
-  return apiGet("/slogan?username=" + encodeURIComponent(authState.userId))
+  var url = "/slogan?username=" + encodeURIComponent(authState.userId);
+  return apiGet(url)
     .then(function (res) { return res.ok ? res.slogan || "" : ""; })
-    .catch(function () { return ""; });
+    .catch(function (err) {
+      if (err.message === "SESSION_EXPIRED") throw err;
+      return "";
+    });
 }
 
 function saveServerSlogan(text) {
   updateSessionSlogan(text);
-  apiPost("/slogan", { username: authState.userId, slogan: text }).catch(function () {});
+  apiPost("/slogan", { username: authState.userId, slogan: text }).catch(function (err) {
+    if (err.message !== "SESSION_EXPIRED") {
+      // ignore
+    }
+  });
 }
 
 function initSolarClock() {
@@ -2423,6 +2440,7 @@ async function loadTodos(startAt, endAt) {
       return normalizeTodoStore(res.data.todos);
     }
   } catch (err) {
+    if (err.message === "SESSION_EXPIRED") throw err;
     console.warn("[loadTodos] 从服务端加载失败:", err);
   }
 
@@ -2468,7 +2486,9 @@ function saveTodos() {
 
   // 异步同步到服务端（fire-and-forget，不影响 UI）
   apiPost("/todos", { userId: authState.userId, todos: state.store }).catch(function (err) {
-    console.warn("[saveTodos] 同步到服务端失败:", err);
+    if (err.message !== "SESSION_EXPIRED") {
+      console.warn("[saveTodos] 同步到服务端失败:", err);
+    }
   });
 }
 

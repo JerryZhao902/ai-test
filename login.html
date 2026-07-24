@@ -40,6 +40,10 @@
         errorEl.style.color = "#6ff1c8";
         errorEl.textContent = "注册成功，请登录";
         usernameEl.focus();
+      } else if (params.get("expired") === "1") {
+        errorEl.style.color = "#ffb84d";
+        errorEl.textContent = "登录已失效，请重新登录";
+        usernameEl.focus();
       } else {
         usernameEl.focus();
       }
@@ -59,7 +63,7 @@
         try {
           const res = await authLogin(username, password);
           if (res.ok) {
-            writeSession(username, username, res.slogan || "");
+            writeSession(username, username, res.slogan || "", res.session_token || "");
             // 确保 localStorage 写入完成后再跳转
             window.setTimeout(function () {
               location.href = "./index.html";
